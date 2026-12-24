@@ -258,20 +258,20 @@ export function StageView({
           : 'YouTube';
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-4 pb-2 lg:grid-cols-[380px_1fr] lg:items-start lg:gap-6 lg:pb-8 xl:grid-cols-[410px_1fr]">
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 pb-1 lg:grid lg:grid-cols-[380px_1fr] lg:items-start lg:gap-6 lg:pb-8 xl:grid-cols-[410px_1fr]">
       {/* Mobile Song Header with Audio On/Off on the right (visible above lyrics on mobile only) */}
-      <div className="order-first flex items-center justify-between gap-3 lg:hidden">
-        <div className="min-w-0 flex-1 space-y-0.5">
+      <div className="order-first flex shrink-0 items-center justify-between gap-2.5 lg:hidden">
+        <div className="min-w-0 flex-1">
           <h1
-            className="truncate font-display text-xl font-bold tracking-tight"
+            className="truncate font-display text-lg font-bold leading-tight tracking-tight sm:text-xl"
             style={{color: 'var(--fg)'}}
           >
             {song.title}
           </h1>
-          <p className="truncate text-xs" style={{color: 'var(--muted)'}}>
+          <p className="truncate text-[11px] sm:text-xs" style={{color: 'var(--muted)'}}>
             {[song.artist, activeGenreMeta.label, sourceLabel].filter(Boolean).join(' · ')}
           </p>
-          <p className="truncate text-xs" style={{color: 'var(--muted)'}}>
+          <p className="truncate text-[11px] sm:text-xs" style={{color: 'var(--muted)'}}>
             {nextSong
               ? `Next: ${nextSong.title} · ${nextSong.artist}`
               : 'Next: No song in pending list'}
@@ -283,7 +283,7 @@ export function StageView({
           onClick={handleToggleAudioOrVocal}
           aria-pressed={!isInstrumentalActive}
           aria-label={isInstrumentalActive ? 'Turn audio on' : 'Turn audio off'}
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors whitespace-nowrap active:scale-95 cursor-pointer"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap active:scale-95 cursor-pointer sm:min-h-[42px] sm:px-3"
           style={{
             backgroundColor: isInstrumentalActive ? 'var(--surface)' : 'var(--accent-soft)',
             borderColor: isInstrumentalActive ? 'var(--border)' : 'var(--accent)',
@@ -300,7 +300,7 @@ export function StageView({
       </div>
 
       {/* Left Column (Desktop: left sticky; Mobile: below lyrics) */}
-      <div className="order-2 space-y-4 lg:order-1 lg:sticky lg:top-20 lg:space-y-5">
+      <div className="order-2 shrink-0 space-y-2.5 lg:order-1 lg:sticky lg:top-20 lg:space-y-5">
         {/* Desktop Track Header + Next Song text-only */}
         <div className="hidden space-y-1 lg:block">
           <h1
@@ -321,7 +321,7 @@ export function StageView({
 
         {/* Video / Artwork Frame (always mounted & visible so YouTube playback works cleanly on mobile) */}
         {isYoutubeVisual && song.youtubeVideoId ? (
-          <div className="space-y-2">
+          <div className="relative mx-auto w-full max-w-[340px] space-y-2 overflow-hidden sm:max-w-[440px] lg:max-w-none">
             <YouTubePlayer
               ref={ytRef}
               videoId={song.youtubeVideoId}
@@ -340,7 +340,7 @@ export function StageView({
             />
             {hasPairedYoutube && song.instrumentalYoutubeVideoId && (
               <div
-                className="pointer-events-none absolute -left-[9999px] h-px w-px overflow-hidden opacity-0"
+                className="pointer-events-none fixed left-0 top-0 h-px w-px overflow-hidden opacity-0"
                 aria-hidden="true"
               >
                 <YouTubePlayer
@@ -354,7 +354,7 @@ export function StageView({
           </div>
         ) : (
           <div
-            className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border lg:aspect-[4/3]"
+            className="relative mx-auto aspect-[16/9] max-h-[190px] w-full max-w-[340px] overflow-hidden rounded-2xl border sm:max-h-[240px] sm:max-w-[440px] lg:aspect-[4/3] lg:max-h-none lg:max-w-none"
             style={{
               backgroundColor: 'var(--surface-subtle)',
               borderColor: 'var(--border)',
@@ -725,7 +725,7 @@ export function StageView({
 
       {/* Dominant Synchronized Lyric Stage (Mobile: TOP of page; Desktop: right column) */}
       <section
-        className="order-1 relative flex h-[clamp(250px,46dvh,540px)] flex-col overflow-hidden rounded-3xl border sm:h-[clamp(300px,50dvh,600px)] lg:order-2 lg:h-[calc(100dvh-128px)] lg:min-h-[520px]"
+        className="order-1 relative flex h-[clamp(180px,36dvh,460px)] flex-col overflow-hidden rounded-3xl border sm:h-[clamp(220px,42dvh,520px)] lg:order-2 lg:h-[calc(100dvh-128px)] lg:min-h-[520px]"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
@@ -869,7 +869,7 @@ export function StageView({
         ) : (
           <div
             ref={lyricScrollRef}
-            className="no-scrollbar relative flex-1 overflow-y-auto px-5 py-[12vh] sm:px-9 lg:py-[18vh]"
+            className="no-scrollbar relative flex-1 overflow-y-auto overscroll-contain px-4 py-[10vh] sm:px-9 lg:py-[18vh]"
           >
             <div className={`mx-auto max-w-2xl ${scaleStyle.gap}`}>
               {(tapSyncMode ? tapSyncDraft : song.lyrics).map((line, index) => {

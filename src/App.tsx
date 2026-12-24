@@ -852,16 +852,19 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh w-full overflow-x-clip" style={{backgroundColor: 'var(--bg)', color: 'var(--fg)'}}>
+    <div
+      className="flex min-h-dvh w-full flex-col"
+      style={{backgroundColor: 'var(--bg)', color: 'var(--fg)'}}
+    >
       {/* Top Bar: Clean 3-zone desktop contract / compact edge-to-edge mobile bar */}
       <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md pt-safe"
+        className="sticky top-0 z-30 shrink-0 border-b backdrop-blur-md pt-safe"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg) 88%, transparent)',
           borderColor: 'var(--border)',
         }}
       >
-        <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-4 px-safe sm:gap-8 sm:px-6 lg:h-14">
+        <div className="mx-auto flex h-11 max-w-7xl items-center justify-between gap-3 px-safe sm:h-12 sm:gap-8 sm:px-6 lg:h-14">
           <button
             type="button"
             onClick={() => setActiveView('stage')}
@@ -934,8 +937,8 @@ export default function App() {
       <main
         className={
           activeView === 'stage'
-            ? 'px-safe pt-3 pb-[calc(9.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-4 md:pb-24 lg:pt-6 lg:pb-10'
-            : 'px-safe pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 md:pb-10 lg:pt-6'
+            ? 'flex flex-1 flex-col px-safe pt-2.5 pb-[calc(9.5rem+max(0.25rem,env(safe-area-inset-bottom)))] sm:px-6 sm:pt-4 md:pb-24 lg:pt-6 lg:pb-10'
+            : 'flex-1 px-safe pt-4 pb-[calc(5rem+max(0.25rem,env(safe-area-inset-bottom)))] sm:px-6 sm:pt-5 md:pb-10 lg:pt-6'
         }
       >
         {activeView === 'stage' && (

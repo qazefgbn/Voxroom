@@ -55,7 +55,8 @@ By default, each GitHub Actions run generates a temporary debug key, which force
    *(Keep `voxroom.keystore` safe and never commit it to GitHub.)*
 2. Base64-encode the keystore file:
    - **macOS / Linux:** `base64 -w 0 voxroom.keystore` (or `base64 -i voxroom.keystore | tr -d '\n'`)
-   - **Windows PowerShell:** `[Convert]::ToBase64String([IO.File]::ReadAllBytes("voxroom.keystore"))`
+   - **Windows PowerShell:** `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "voxroom.keystore").Path))`
+   - **Windows CMD:** `powershell -NoProfile -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path 'voxroom.keystore').Path))"` (or copy it straight to clipboard with `| clip`)
 3. In your GitHub repo go to **Settings → Secrets and variables → Actions → New repository secret** and add these 4 secrets:
    - `ANDROID_KEYSTORE_BASE64`: the base64 text from step 2
    - `ANDROID_KEYSTORE_PASSWORD`: your keystore password
