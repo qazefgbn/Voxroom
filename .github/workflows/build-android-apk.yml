@@ -101,6 +101,95 @@ jobs:
           print("Updated", path)
           PY
 
+      - name: Enable immersive fullscreen & edge-to-edge resolution fit on Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          # 1. Ensure MainActivity enables sticky immersive fullscreen on launch & focus
+          main_activities = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if main_activities:
+              ma = main_activities[0]
+              pkg_match = re.search(r"^\s*package\s+([^;]+);", ma.read_text(encoding="utf-8"), re.M)
+              pkg_line = f"package {pkg_match.group(1)};\n\n" if pkg_match else ""
+              ma.write_text(
+                  pkg_line
+                  + "import android.os.Build;\n"
+                  + "import android.os.Bundle;\n"
+                  + "import android.view.WindowManager;\n"
+                  + "import androidx.core.view.WindowCompat;\n"
+                  + "import androidx.core.view.WindowInsetsCompat;\n"
+                  + "import androidx.core.view.WindowInsetsControllerCompat;\n"
+                  + "import com.getcapacitor.BridgeActivity;\n\n"
+                  + "public class MainActivity extends BridgeActivity {\n"
+                  + "    @Override\n"
+                  + "    protected void onCreate(Bundle savedInstanceState) {\n"
+                  + "        super.onCreate(savedInstanceState);\n"
+                  + "        applyFullscreen();\n"
+                  + "    }\n\n"
+                  + "    @Override\n"
+                  + "    public void onWindowFocusChanged(boolean hasFocus) {\n"
+                  + "        super.onWindowFocusChanged(hasFocus);\n"
+                  + "        if (hasFocus) {\n"
+                  + "            applyFullscreen();\n"
+                  + "        }\n"
+                  + "    }\n\n"
+                  + "    private void applyFullscreen() {\n"
+                  + "        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);\n"
+                  + "        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {\n"
+                  + "            WindowManager.LayoutParams lp = getWindow().getAttributes();\n"
+                  + "            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;\n"
+                  + "            getWindow().setAttributes(lp);\n"
+                  + "        }\n"
+                  + "        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(\n"
+                  + "            getWindow(), getWindow().getDecorView()\n"
+                  + "        );\n"
+                  + "        if (controller != null) {\n"
+                  + "            controller.setSystemBarsBehavior(\n"
+                  + "                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE\n"
+                  + "            );\n"
+                  + "            controller.hide(WindowInsetsCompat.Type.systemBars());\n"
+                  + "        }\n"
+                  + "    }\n"
+                  + "}\n",
+                  encoding="utf-8",
+              )
+              print("Updated fullscreen MainActivity:", ma)
+
+          # 2. Ensure AppTheme uses fullscreen + cutout shortEdges + transparent system bars
+          styles_path = Path("android/app/src/main/res/values/styles.xml")
+          if styles_path.exists():
+              s = styles_path.read_text(encoding="utf-8")
+              extras = []
+              if "android:windowFullscreen" not in s:
+                  extras.append('        <item name="android:windowFullscreen">true</item>')
+              if "android:statusBarColor" not in s:
+                  extras.append('        <item name="android:statusBarColor">@android:color/transparent</item>')
+              if "android:navigationBarColor" not in s:
+                  extras.append('        <item name="android:navigationBarColor">@android:color/transparent</item>')
+              if extras:
+                  target = '<style name="AppTheme.NoActionBar"'
+                  idx = s.find(target)
+                  if idx != -1:
+                      close_idx = s.find("</style>", idx)
+                      if close_idx != -1:
+                          s = s[:close_idx] + "\n".join(extras) + "\n    " + s[close_idx:]
+                          styles_path.write_text(s, encoding="utf-8")
+                          print("Updated fullscreen styles:", styles_path)
+
+          # 3. Ensure AndroidManifest allows resizing & proper soft keyboard layout
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest_path.exists():
+              m = manifest_path.read_text(encoding="utf-8")
+              if 'android:resizeableActivity=' not in m:
+                  m = m.replace("<application", '<application\n        android:resizeableActivity="true"', 1)
+              if 'android:windowSoftInputMode=' not in m:
+                  m = m.replace("<activity", '<activity\n            android:windowSoftInputMode="adjustResize"', 1)
+              manifest_path.write_text(m, encoding="utf-8")
+              print("Updated manifest resize/keyboard config:", manifest_path)
+          PY
+
       - name: Apply Voxroom launcher icon
         run: |
           python3 - <<'PY'
@@ -122,12 +211,78 @@ jobs:
                               shutil.copy2(src, target)
           PY
 
+      - name: Bump Android versionCode & versionName for in-place updates
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            APP_VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            APP_VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          fi
+          APP_VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          export APP_VERSION_NAME APP_VERSION_CODE
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          gradle_path = Path("android/app/build.gradle")
+          if not gradle_path.exists():
+              raise SystemExit("android/app/build.gradle not found")
+
+          text = gradle_path.read_text(encoding="utf-8")
+          ver_code = os.environ["APP_VERSION_CODE"]
+          ver_name = os.environ["APP_VERSION_NAME"]
+
+          text, n_code = re.subn(r"versionCode\s+\d+", f"versionCode {ver_code}", text, count=1)
+          text, n_name = re.subn(r'versionName\s+"[^"]+"', f'versionName "{ver_name}"', text, count=1)
+          gradle_path.write_text(text, encoding="utf-8")
+          print(f"Updated versionCode={ver_code} (matched {n_code}), versionName={ver_name} (matched {n_name})")
+          PY
+
       - name: Compile Debug APK with Gradle
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../Voxroom-debug.apk
+
+      - name: Sign APK with persistent keystore (enables in-place updates)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. Using a temporary debug key — future builds will require uninstalling before installing. See README.md to enable seamless in-place updates."
+            exit 0
+          fi
+
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is set, but ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, or ANDROID_KEY_PASSWORD is missing."
+            exit 1
+          fi
+
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > /tmp/voxroom.keystore
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ZIPALIGN="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name zipalign -type f 2>/dev/null | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+
+          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
+            echo "::error::Could not find zipalign/apksigner under $SDK_ROOT/build-tools"
+            exit 1
+          fi
+
+          "$ZIPALIGN" -f -p 4 Voxroom-debug.apk /tmp/Voxroom-aligned.apk
+          "$APKSIGNER" sign \
+            --ks /tmp/voxroom.keystore \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out Voxroom-debug.apk \
+            /tmp/Voxroom-aligned.apk
+          "$APKSIGNER" verify --verbose Voxroom-debug.apk
+          rm -f /tmp/voxroom.keystore /tmp/Voxroom-aligned.apk
+          echo "Signed Voxroom-debug.apk with persistent keystore for in-place updates."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

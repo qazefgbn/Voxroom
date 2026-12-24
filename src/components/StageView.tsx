@@ -725,7 +725,7 @@ export function StageView({
 
       {/* Dominant Synchronized Lyric Stage (Mobile: TOP of page; Desktop: right column) */}
       <section
-        className="order-1 relative flex h-[45vh] min-h-[270px] flex-col overflow-hidden rounded-3xl border sm:h-[50vh] lg:order-2 lg:h-[calc(100vh-128px)] lg:min-h-[540px]"
+        className="order-1 relative flex h-[clamp(250px,46dvh,540px)] flex-col overflow-hidden rounded-3xl border sm:h-[clamp(300px,50dvh,600px)] lg:order-2 lg:h-[calc(100dvh-128px)] lg:min-h-[520px]"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
@@ -959,7 +959,7 @@ export function StageView({
 
       {/* Mobile Docked Stage Action Bar (above footer): Record, Cut, Play, Next, Monitoring */}
       <div
-        className="fixed bottom-14 left-0 right-0 z-30 border-t backdrop-blur-md md:bottom-0 lg:hidden"
+        className="fixed bottom-[calc(3.5rem+max(0.25rem,env(safe-area-inset-bottom)))] left-0 right-0 z-30 border-t backdrop-blur-md md:bottom-0 lg:hidden"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--surface) 96%, transparent)',
           borderColor: 'var(--border)',

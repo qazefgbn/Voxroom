@@ -115,13 +115,22 @@
 
 html,
 body {
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
   background-color: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
     color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#root {
+  min-height: 100dvh;
+  width: 100%;
 }
 
 .font-display {
@@ -197,6 +206,15 @@ input[type="range"].studio-slider:disabled {
   }
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
 .pb-safe {
   padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
+.px-safe {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
 }

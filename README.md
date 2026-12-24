@@ -45,6 +45,24 @@ Because `Voxroom-debug.apk` is signed with a debug key and not distributed throu
 4. **Google Play Protect notice:** Because it is a debug/sideloaded APK, Play Protect may show *"Unrecognized app"* or *"Unsafe app blocked"*. Tap **More details** → **Install anyway** (only do this for APKs built from your own GitHub repo).
 5. **Grant Microphone permission:** The first time you tap **Record** or **Monitor**, tap **Allow** when Android asks for microphone access. For best results with live monitoring, plug in wired headphones or low-latency earbuds to prevent speaker feedback.
 
+### Enable In-Place Updates (No Reinstall / Keep All Saved Songs & Takes)
+By default, each GitHub Actions run generates a temporary debug key, which forces Android to uninstall the old app before installing a newer APK. To let Android show **Update** and keep all your saved songs, queue, settings, and recordings:
+
+1. Generate a personal keystore once on your computer (requires Java `keytool`):
+   ```bash
+   keytool -genkeypair -v -keystore voxroom.keystore -alias voxroom -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   *(Keep `voxroom.keystore` safe and never commit it to GitHub.)*
+2. Base64-encode the keystore file:
+   - **macOS / Linux:** `base64 -w 0 voxroom.keystore` (or `base64 -i voxroom.keystore | tr -d '\n'`)
+   - **Windows PowerShell:** `[Convert]::ToBase64String([IO.File]::ReadAllBytes("voxroom.keystore"))`
+3. In your GitHub repo go to **Settings → Secrets and variables → Actions → New repository secret** and add these 4 secrets:
+   - `ANDROID_KEYSTORE_BASE64`: the base64 text from step 2
+   - `ANDROID_KEYSTORE_PASSWORD`: your keystore password
+   - `ANDROID_KEY_ALIAS`: `voxroom`
+   - `ANDROID_KEY_PASSWORD`: your key password (usually the same as keystore password)
+4. Re-run **Build Android APK** — the workflow automatically increments `versionCode` on every run and signs every future APK with the same key. (Uninstall the old temporary-key APK **one last time**, install the newly signed one, and every future build will **Update** in place!)
+
 ### Optional: Custom Hosted Backend URL (`APP_URL`)
 By default, `Voxroom-debug.apk` bundles the web app directly inside the APK so it opens immediately on your phone without relying on an external preview URL (YouTube import, LRCLIB/Lyrics.ovh lyrics search, local audio, recording, and mic effects all work directly).
 

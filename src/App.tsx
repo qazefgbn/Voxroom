@@ -852,16 +852,16 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen" style={{backgroundColor: 'var(--bg)', color: 'var(--fg)'}}>
-      {/* Top Bar: Clean 3-zone desktop contract / compact 48px mobile bar */}
+    <div className="min-h-dvh w-full overflow-x-clip" style={{backgroundColor: 'var(--bg)', color: 'var(--fg)'}}>
+      {/* Top Bar: Clean 3-zone desktop contract / compact edge-to-edge mobile bar */}
       <header
-        className="sticky top-0 z-30 h-12 border-b backdrop-blur-md lg:h-14"
+        className="sticky top-0 z-30 border-b backdrop-blur-md pt-safe"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg) 88%, transparent)',
           borderColor: 'var(--border)',
         }}
       >
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-8 px-4 sm:px-6">
+        <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-4 px-safe sm:gap-8 sm:px-6 lg:h-14">
           <button
             type="button"
             onClick={() => setActiveView('stage')}
@@ -934,8 +934,8 @@ export default function App() {
       <main
         className={
           activeView === 'stage'
-            ? 'px-4 pt-4 pb-36 sm:px-6 md:pb-24 lg:pt-6 lg:pb-10'
-            : 'px-4 pt-5 pb-20 sm:px-6 md:pb-10 lg:pt-6'
+            ? 'px-safe pt-3 pb-[calc(9.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-4 md:pb-24 lg:pt-6 lg:pb-10'
+            : 'px-safe pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 md:pb-10 lg:pt-6'
         }
       >
         {activeView === 'stage' && (
@@ -1080,7 +1080,7 @@ export default function App() {
           }}
         >
           <div
-            className="flex h-14 shrink-0 items-center justify-between border-b px-4"
+            className="flex min-h-[3.5rem] shrink-0 items-center justify-between border-b px-4 pt-safe"
             style={{borderColor: 'var(--border)'}}
           >
             <div className="min-w-0">

@@ -22,8 +22,9 @@ export default defineConfig(() => {
             'Mobile-first karaoke studio with YouTube import, synced lyrics, pitch shift, vocal reduction, studio mic effects, and lyric card recording replay.',
           start_url: '/',
           scope: '/',
-          display: 'standalone',
-          orientation: 'portrait-primary',
+          display: 'fullscreen',
+          display_override: ['fullscreen', 'standalone'],
+          orientation: 'any',
           theme_color: '#18181b',
           background_color: '#fafafa',
           icons: [
