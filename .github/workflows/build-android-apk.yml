@@ -1,0 +1,120 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Voxroom Debug APK
+    runs-on: ubuntu-latest
+
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://ais-pre-ucf362xsasstuayml4laog-153651740793.asia-east1.run.app' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Install Capacitor CLI & Android platform
+        run: npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Add Android project & sync assets
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          APP_URL="$APP_URL" npx cap sync android
+
+      - name: Add microphone, audio & network permissions to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          text = path.read_text(encoding="utf-8")
+          permissions = [
+              'android.permission.INTERNET',
+              'android.permission.RECORD_AUDIO',
+              'android.permission.MODIFY_AUDIO_SETTINGS',
+              'android.permission.WAKE_LOCK',
+          ]
+          inserts = []
+          for perm in permissions:
+              tag = f'<uses-permission android:name="{perm}" />'
+              if perm not in text:
+                  inserts.append(f'    {tag}')
+          if inserts:
+              marker = '</manifest>'
+              text = text.replace(marker, '\n'.join(inserts) + '\n' + marker, 1)
+              path.write_text(text, encoding="utf-8")
+          print("Updated", path)
+          PY
+
+      - name: Apply Voxroom launcher icon
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          src_round = Path("public/pwa-512x512.png")
+          src_square = Path("public/apple-touch-icon.png")
+          res_dir = Path("android/app/src/main/res")
+          if res_dir.exists() and src_square.exists():
+              for folder in res_dir.glob("mipmap-*"):
+                  if folder.is_dir():
+                      for name, src in [
+                          ("ic_launcher.png", src_square),
+                          ("ic_launcher_foreground.png", src_square),
+                          ("ic_launcher_round.png", src_round if src_round.exists() else src_square),
+                      ]:
+                          target = folder / name
+                          if target.exists():
+                              shutil.copy2(src, target)
+          PY
+
+      - name: Compile Debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Voxroom-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voxroom-debug-apk
+          path: Voxroom-debug.apk
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release (on version tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Voxroom-debug.apk
+          generate_release_notes: true

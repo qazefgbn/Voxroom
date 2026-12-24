@@ -1,0 +1,6 @@
+{
+  "name": "Voxroom",
+  "description": "Mobile-first karaoke studio with YouTube and YouTube Music import, multi-source synced lyrics, local audio pitch shifting and vocal reduction, studio mic effects, and lyric card recording replay.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

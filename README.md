@@ -1,11 +1,84 @@
-<div align="center">
+# Voxroom — Mobile Karaoke Studio
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Voxroom is a mobile-first karaoke studio with YouTube and YouTube Music import, multi-source synced lyrics (`LRCLIB → NetEase → Kugou → Lyrics.ovh`), dual-buffer Original / Instrumental switching, real-time pitch shift and vocal reduction for local audio, studio microphone effects, live monitoring, and shareable lyric card recording replay.
 
-  <h1>Built with AI Studio</h2>
+---
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Option 1: Install Right Now on Android or iPhone (PWA — No APK Needed)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+You do not need a computer or an APK file to install Voxroom as a full-screen mobile app.
 
-</div>
+1. Open the hosted Voxroom URL on your phone:
+   - `https://ais-pre-ucf362xsasstuayml4laog-153651740793.asia-east1.run.app`
+2. **Android (Chrome):** Tap the **Install** button in the top bar (or open the browser menu `⋮` → **Install app** / **Add to Home screen**).
+3. **iPhone / iPad (Safari):** Tap the **Install** button (or the **Share** icon `↑` → **Add to Home Screen** → **Add**).
+4. Launch **Voxroom** from your home screen. It runs full-screen without browser bars and remembers your library, queue, and settings.
+
+---
+
+## Option 2: Build & Download the Android `.apk` via GitHub Actions
+
+This repository includes a **Capacitor** configuration (`capacitor.config.ts`) and an automated GitHub Actions workflow (`.github/workflows/build-android-apk.yml`) that compiles an installable **`Voxroom-debug.apk`** in the cloud — no local Android Studio required.
+
+### 1. Push this project to GitHub
+Push the repository to GitHub (using the **GitHub** button in AI Studio or `git push`).
+
+### 2. Run the APK build
+- **Manual build:** Open your repository on GitHub → **Actions** tab → select **Build Android APK** → click **Run workflow**.
+- **Versioned release:** Push a version tag such as `v1.0.0`:
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+  The workflow will build the APK and attach `Voxroom-debug.apk` directly to the **Releases** page.
+
+### 3. Download `Voxroom-debug.apk`
+- From **Actions**: open the completed workflow run → scroll to **Artifacts** → download **Voxroom-debug-apk** (it downloads as a `.zip`; extract it to get `Voxroom-debug.apk`).
+- From **Releases** (when triggered by a `v*` tag): download `Voxroom-debug.apk` directly.
+
+### 4. Special Steps to Install the APK on an Android Phone
+Because `Voxroom-debug.apk` is signed with a debug key and not distributed through the Google Play Store, Android requires a couple of one-time approvals:
+
+1. Transfer or download `Voxroom-debug.apk` onto your Android phone.
+2. Tap the `.apk` file in your **Files** app or browser **Downloads**.
+3. **Allow unknown apps:** If Android prompts *"For your security, your phone currently isn't allowed to install unknown apps from this source"*, tap **Settings** → toggle on **Allow from this source** → return and tap **Install**.
+4. **Google Play Protect notice:** Because it is a debug/sideloaded APK, Play Protect may show *"Unrecognized app"* or *"Unsafe app blocked"*. Tap **More details** → **Install anyway** (only do this for APKs built from your own GitHub repo).
+5. **Grant Microphone permission:** The first time you tap **Record** or **Monitor**, tap **Allow** when Android asks for microphone access. For best results with live monitoring, plug in wired headphones or low-latency earbuds to prevent speaker feedback.
+
+### Optional: Custom Hosted Backend URL (`APP_URL`)
+Voxroom's Express backend (`server.ts`) powers `/api/youtube/search`, `/api/youtube/oembed`, `/api/charts/trending`, and `/api/lyrics/search`. The APK loads the hosted URL specified by the `APP_URL` GitHub Actions repository variable (defaulting to the current deployed Voxroom URL).
+
+If you host Voxroom on your own domain/server:
+1. Go to your GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab.
+2. Add a new variable named `APP_URL` with your `https://...` deployment URL.
+3. Re-run the **Build Android APK** workflow.
+
+*(Tip: Remember to also add your hosted domain to Firebase Auth → **Authorized domains** if you use Google Sign-In for YouTube Music.)*
+
+---
+
+## Optional: Build the APK Locally with Android Studio
+
+If you prefer compiling on your own computer (requires Node 20+, Java 17+, and Android Studio):
+
+```bash
+npm install
+npm run build
+npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+npx cap add android
+APP_URL="https://ais-pre-ucf362xsasstuayml4laog-153651740793.asia-east1.run.app" npx cap sync android
+npx cap open android
+```
+
+In Android Studio, make sure `android/app/src/main/AndroidManifest.xml` includes `INTERNET`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, and `WAKE_LOCK`, then choose **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+
+---
+
+## Local Web Development
+
+```bash
+npm install
+npm run dev
+```
+
+Runs the Express + Vite development server on port `3000`.
