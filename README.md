@@ -46,11 +46,11 @@ Because `Voxroom-debug.apk` is signed with a debug key and not distributed throu
 5. **Grant Microphone permission:** The first time you tap **Record** or **Monitor**, tap **Allow** when Android asks for microphone access. For best results with live monitoring, plug in wired headphones or low-latency earbuds to prevent speaker feedback.
 
 ### Optional: Custom Hosted Backend URL (`APP_URL`)
-Voxroom's Express backend (`server.ts`) powers `/api/youtube/search`, `/api/youtube/oembed`, `/api/charts/trending`, and `/api/lyrics/search`. The APK loads the hosted URL specified by the `APP_URL` GitHub Actions repository variable (defaulting to the current deployed Voxroom URL).
+By default, `Voxroom-debug.apk` bundles the web app directly inside the APK so it opens immediately on your phone without relying on an external preview URL (YouTube import, LRCLIB/Lyrics.ovh lyrics search, local audio, recording, and mic effects all work directly).
 
-If you host Voxroom on your own domain/server:
+If you host Voxroom on your own public domain/server and want the APK to load that live URL (unlocking NetEase, Kugou, and regional trending charts):
 1. Go to your GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab.
-2. Add a new variable named `APP_URL` with your `https://...` deployment URL.
+2. Add a new variable named `APP_URL` with your **live, publicly accessible** `https://...` URL (note: do not use an unpublished `ais-pre-...` preview URL, as Android WebView will show `ERR_HTTP_RESPONSE_CODE_FAILURE`).
 3. Re-run the **Build Android APK** workflow.
 
 *(Tip: Remember to also add your hosted domain to Firebase Auth → **Authorized domains** if you use Google Sign-In for YouTube Music.)*

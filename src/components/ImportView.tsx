@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {AlertCircle, Check, FileAudio, Link2, Loader2, Search, Upload} from 'lucide-react';
 import type {GenreId, LyricsCandidate, LyricsSourceId, Song, YouTubeMetadata} from '../types';
 import {formatTime, isLrcFormat, parseLrc, plainLyricsToLines} from '../lib/lyrics';
+import {fetchYouTubeOembedWithFallback, searchLyricsWithFallback} from '../lib/standaloneApi';
 import {GENRE_THEMES, guessGenreFromMetadata} from '../lib/themes';
 
 interface ImportViewProps {
@@ -55,34 +56,28 @@ export function ImportView({onSaveSong}: ImportViewProps) {
     setLyricsResults([]);
 
     try {
-      const params = new URLSearchParams();
-      if (effectiveQ) params.set('q', effectiveQ);
-      if (trackHint.trim()) params.set('track_name', trackHint.trim());
-      if (artistHint.trim()) params.set('artist_name', artistHint.trim());
-      params.set('backups', 'true');
+      const {results: list, sourcesSearched: searched} = await searchLyricsWithFallback({
+        q: effectiveQ,
+        trackName: trackHint,
+        artistName: artistHint,
+        backups: true,
+      });
 
-      const res = await fetch(`/api/lyrics/search?${params.toString()}`);
-      const data = (await res.json()) as {
-        results?: LyricsCandidate[];
-        sourcesSearched?: string[];
-        error?: string;
-      };
-
-      if (!res.ok) {
-        setLyricsError(data.error || 'Could not search lyrics right now.');
-        return;
-      }
-
-      const list = data.results ?? [];
       setLyricsResults(list);
-      setSourcesSearched(data.sourcesSearched ?? ['LRCLIB', 'NetEase', 'Kugou', 'Lyrics.ovh']);
+      setSourcesSearched(searched);
       if (list.length > 0) {
         setSelectedCandidate(list[0]);
       } else {
-        setLyricsError('No match found across LRCLIB, NetEase, Kugou, or Lyrics.ovh. Try a shorter title or paste lyrics manually.');
+        setLyricsError(
+          `No match found across ${searched.join(', ')}. Try a shorter title or paste lyrics manually.`
+        );
       }
-    } catch {
-      setLyricsError('Network issue while searching lyrics. You can paste lyrics manually below.');
+    } catch (err) {
+      setLyricsError(
+        err instanceof Error
+          ? err.message
+          : 'Network issue while searching lyrics. You can paste lyrics manually below.'
+      );
     } finally {
       setSearchingLyrics(false);
     }
@@ -99,13 +94,7 @@ export function ImportView({onSaveSong}: ImportViewProps) {
     setSaveError(null);
 
     try {
-      const res = await fetch(`/api/youtube/oembed?url=${encodeURIComponent(urlInput.trim())}`);
-      const data = (await res.json()) as YouTubeMetadata & {error?: string};
-
-      if (!res.ok) {
-        setUrlError(data.error || 'Unable to load details from this link.');
-        return;
-      }
+      const data = await fetchYouTubeOembedWithFallback(urlInput);
 
       setYtMeta(data);
       setTitle(data.cleanedTitle);
@@ -114,8 +103,12 @@ export function ImportView({onSaveSong}: ImportViewProps) {
       setLyricsQuery(`${data.cleanedArtist} ${data.cleanedTitle}`.trim());
 
       await runLyricsSearch(data.cleanedTitle, data.cleanedArtist);
-    } catch {
-      setUrlError('Could not connect to metadata service. Check the link and try again.');
+    } catch (err) {
+      setUrlError(
+        err instanceof Error
+          ? err.message
+          : 'Could not connect to metadata service. Check the link and try again.'
+      );
     } finally {
       setLoadingUrl(false);
     }
@@ -126,15 +119,12 @@ export function ImportView({onSaveSong}: ImportViewProps) {
     setLoadingInstUrl(true);
     setUrlError(null);
     try {
-      const res = await fetch(`/api/youtube/oembed?url=${encodeURIComponent(instUrlInput.trim())}`);
-      const data = (await res.json()) as YouTubeMetadata & {error?: string};
-      if (!res.ok) {
-        setUrlError(data.error || 'Could not load instrumental YouTube link.');
-        return;
-      }
+      const data = await fetchYouTubeOembedWithFallback(instUrlInput);
       setInstYtMeta(data);
-    } catch {
-      setUrlError('Could not load instrumental YouTube link right now.');
+    } catch (err) {
+      setUrlError(
+        err instanceof Error ? err.message : 'Could not load instrumental YouTube link right now.'
+      );
     } finally {
       setLoadingInstUrl(false);
     }

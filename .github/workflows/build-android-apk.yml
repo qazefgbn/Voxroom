@@ -15,7 +15,10 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      APP_URL: ${{ vars.APP_URL || 'https://ais-pre-ucf362xsasstuayml4laog-153651740793.asia-east1.run.app' }}
+      # Leave APP_URL empty to bundle the app directly inside the APK so it opens
+      # immediately on phones without relying on an external preview URL.
+      # Only set a repository variable APP_URL if you host a live public server.
+      APP_URL: ${{ vars.APP_URL || '' }}
 
     steps:
       - name: Checkout repository

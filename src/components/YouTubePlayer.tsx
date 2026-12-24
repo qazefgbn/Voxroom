@@ -233,8 +233,8 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
               onError: (ev) => {
                 if (cancelled) return;
                 const msg =
-                  ev.data === 101 || ev.data === 150
-                    ? 'The video owner disabled embedded playback. You can attach a local audio file to sing with full studio FX.'
+                  ev.data === 101 || ev.data === 150 || ev.data === 153
+                    ? 'The video owner disabled embedded playback here. You can attach a local audio file to sing with full studio FX.'
                     : 'This YouTube video could not be loaded. Try another link or attach a local audio file.';
                 setEmbedError(msg);
                 onError?.(msg);

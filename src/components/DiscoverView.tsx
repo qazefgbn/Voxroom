@@ -19,6 +19,7 @@ import {
   fetchYouTubeTrendingMusic,
   YouTubeApiError,
 } from '../lib/youtubeAuth';
+import {fetchTrendingChartsWithFallback} from '../lib/standaloneApi';
 
 interface DiscoverErrorState {
   message: string;
@@ -132,10 +133,8 @@ export function DiscoverView({
       }
 
       try {
-        const res = await fetch(`/api/charts/trending?region=${region}&limit=24`);
-        const data = (await res.json()) as {items?: RecommendedTrack[]; error?: string};
-        if (!res.ok) throw new Error(data.error || 'Could not load trending songs.');
-        if (!cancelled) setTrendingItems(data.items ?? []);
+        const items = await fetchTrendingChartsWithFallback(region, 24);
+        if (!cancelled) setTrendingItems(items);
       } catch (err) {
         if (!cancelled) {
           setTrendingError(toErrorState(err, 'Unable to load trending songs.'));

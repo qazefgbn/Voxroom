@@ -15,6 +15,10 @@ import type {
 import {KaraokeAudioEngine} from './lib/audioEngine';
 import {findActiveLyricIndex, parseLrc, plainLyricsToLines} from './lib/lyrics';
 import {PRACTICE_SONG, PRACTICE_SONG_ID} from './lib/practiceSong';
+import {
+  resolveYouTubeVideoWithFallback,
+  searchLyricsWithFallback,
+} from './lib/standaloneApi';
 import {guessGenreFromMetadata} from './lib/themes';
 import {
   DEFAULT_AUDIO_SETTINGS,
@@ -386,8 +390,16 @@ export default function App() {
       setYtUser(user);
       setYtToken(accessToken);
       showToast('Connected to YouTube Music.');
-    } catch {
-      setAuthNotice('Sign-in was cancelled or blocked. Allow pop-ups and try again.');
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String((err as {code?: unknown}).code) : '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthNotice('This domain is not authorized in Firebase Auth yet. Add it in Firebase Console → Authentication → Settings.');
+      } else if (code === 'auth/operation-not-supported-in-this-environment') {
+        setAuthNotice('Google Sign-In popups are restricted in this mobile WebView. Use the Import tab to paste YouTube links directly.');
+      } else {
+        setAuthNotice('Sign-in was cancelled or blocked. Allow pop-ups and try again, or paste YouTube links in Import.');
+      }
     } finally {
       setIsSigningIn(false);
     }
@@ -419,15 +431,9 @@ export default function App() {
 
     if (!videoId) {
       const q = `${track.artist} ${track.title} official`.trim();
-      const headers: Record<string, string> = {};
-      if (ytToken) headers.Authorization = `Bearer ${ytToken}`;
-      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(q)}`, {headers});
-      const data = (await res.json()) as {videoId?: string; thumbnailUrl?: string; error?: string};
-      if (!res.ok || !data.videoId) {
-        throw new Error(data.error || `Could not find a playable YouTube video for “${track.title}”.`);
-      }
-      videoId = data.videoId;
-      thumbnailUrl = thumbnailUrl || data.thumbnailUrl;
+      const resolved = await resolveYouTubeVideoWithFallback(q, ytToken);
+      videoId = resolved.videoId;
+      thumbnailUrl = thumbnailUrl || resolved.thumbnailUrl;
     }
 
     // Auto-fetch best lyrics across LRCLIB -> NetEase -> Kugou -> Lyrics.ovh
@@ -439,30 +445,26 @@ export default function App() {
     let songDuration = 0;
 
     try {
-      const params = new URLSearchParams({
+      const {results} = await searchLyricsWithFallback({
         q: `${track.artist} ${track.title}`.trim(),
-        track_name: track.title,
-        artist_name: track.artist,
-        backups: 'true',
+        trackName: track.title,
+        artistName: track.artist,
+        backups: true,
       });
-      const lyrRes = await fetch(`/api/lyrics/search?${params.toString()}`);
-      if (lyrRes.ok) {
-        const lyrData = (await lyrRes.json()) as {results?: LyricsCandidate[]};
-        const best = lyrData.results?.[0];
-        if (best) {
-          songDuration = best.duration || 0;
-          if (best.isSynced && best.syncedLyrics) {
-            lyrics = parseLrc(best.syncedLyrics);
-            plainLyrics = best.plainLyrics ?? lyrics.map((l) => l.text).join('\n');
-            isLyricsSynced = lyrics.length > 0;
-          } else if (best.plainLyrics) {
-            plainLyrics = best.plainLyrics;
-            lyrics = plainLyricsToLines(best.plainLyrics, best.duration || 210);
-            isLyricsSynced = false;
-          }
-          lyricsSource = best.source;
-          lyricsSourceLabel = best.sourceLabel;
+      const best = results[0];
+      if (best) {
+        songDuration = best.duration || 0;
+        if (best.isSynced && best.syncedLyrics) {
+          lyrics = parseLrc(best.syncedLyrics);
+          plainLyrics = best.plainLyrics ?? lyrics.map((l) => l.text).join('\n');
+          isLyricsSynced = lyrics.length > 0;
+        } else if (best.plainLyrics) {
+          plainLyrics = best.plainLyrics;
+          lyrics = plainLyricsToLines(best.plainLyrics, best.duration || 210);
+          isLyricsSynced = false;
         }
+        lyricsSource = best.source;
+        lyricsSourceLabel = best.sourceLabel;
       }
     } catch {
       // Lyrics can still be added later
